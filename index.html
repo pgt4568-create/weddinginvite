@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>모바일 청첩장</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://www.youtube.com/iframe_api"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--c:#faf7f2;--b:#e8d5c4;--r:#c9a99a;--dr:#9c6b5e;--g:#b8975a;--t:#3a2e28;--tl:#7a6a60;--w:#fff;--e:#4f86c6}
+html{scroll-behavior:smooth}
+body{background:#e0d8d0;font-family:'Noto Serif KR',serif;color:var(--t);min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;background:var(--c);position:relative}
+
+/* ── 편집 배너 ── */
+#edit-banner{display:none;position:sticky;top:0;z-index:800;background:var(--e);color:#fff;text-align:center;padding:8px 10px;font-size:12px;line-height:1.4}
+body.em #edit-banner{display:block}
+
+/* ── 서식 툴바 ── */
+#fmt{display:none;position:sticky;top:33px;z-index:799;background:#fff;border-bottom:1px solid #ddd;padding:5px 8px;gap:3px;align-items:center;overflow-x:auto;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.08);-webkit-overflow-scrolling:touch}
+body.em #fmt{display:flex}
+.fb{flex-shrink:0;padding:4px 8px;background:#f4f4f4;border:1px solid #ddd;border-radius:5px;font-family:'Noto Serif KR',serif;font-size:12px;cursor:pointer;min-width:28px;text-align:center;line-height:1.4}
+.fb:active{background:#ddd}
+.fb.on{background:var(--e);color:#fff;border-color:var(--e)}
+.fsep{width:1px;background:#ddd;height:16px;flex-shrink:0;margin:0 3px}
+#fsz{font-size:11px;color:#666;min-width:38px;text-align:center;flex-shrink:0}
+
+/* ── 툴바 ── */
+#toolbar{position:fixed;bottom:16px;right:10px;z-index:900;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.tb{display:flex;align-items:center;gap:5px;padding:10px 16px;border:none;border-radius:30px;font-family:'Noto Serif KR',serif;font-size:12px;font-weight:500;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:nowrap;transition:transform .15s}
+.tb:active{transform:scale(.95)}
+#btn-edit{background:var(--dr);color:#fff}
+#btn-sec{background:var(--g);color:#fff;display:none}
+#btn-save{background:#5a8a5a;color:#fff;display:none}
+#btn-export{background:#333;color:#fff;display:none}
+
+/* ── 섹션 패널 (바텀시트) ── */
+#spanel{position:fixed;bottom:-100%;left:0;right:0;z-index:920;background:#fff;border-radius:20px 20px 0 0;max-height:72vh;overflow-y:auto;transition:bottom .3s;padding-bottom:20px;box-shadow:0 -6px 24px rgba(0,0,0,.15)}
+#spanel.open{bottom:0}
+.sp-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #f0f0f0;position:sticky;top:0;background:#fff;z-index:1}
+.sp-ttl{font-size:15px;font-weight:500}
+.sp-x{background:none;border:none;font-size:20px;cursor:pointer;padding:4px}
+.sp-row{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-bottom:1px solid #f9f9f9}
+.sp-nm{font-size:14px}
+.sptog{width:44px;height:26px;border-radius:13px;border:none;background:#ccc;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.sptog.on{background:var(--dr)}
+.sptog::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s}
+.sptog.on::after{left:21px}
+#backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:910}
+#backdrop.open{display:block}
+
+/* ── 음악 버튼 ── */
+#mbtn{position:fixed;top:50%;right:10px;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;background:var(--dr);color:#fff;border:none;font-size:18px;cursor:pointer;z-index:700;box-shadow:0 3px 12px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center}
+#mbtn.playing{animation:mp 2s infinite}
+@keyframes mp{0%,100%{box-shadow:0 3px 12px rgba(156,107,94,.4)}50%{box-shadow:0 3px 22px rgba(156,107,94,.8)}}
+#yt-container{position:fixed;bottom:-2px;right:-2px;width:2px;height:2px;overflow:hidden;z-index:-1;pointer-events:none}
+
+/* ── 음악 설정 팝업 ── */
+#mpop{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:310px;background:#fff;border-radius:16px;padding:22px;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+#mpop.open{display:block}
+.mpop-ttl{font-size:15px;font-weight:500;margin-bottom:14px}
+.mpop-inp{width:100%;border:1px solid #ddd;border-radius:8px;padding:9px 12px;font-family:'Noto Serif KR',serif;font-size:13px;outline:none;margin-bottom:10px}
+.mpop-inp:focus{border-color:var(--e)}
+.mpop-btns{display:flex;gap:8px}
+.mpop-btn{flex:1;padding:9px;border:none;border-radius:8px;font-family:'Noto Serif KR',serif;font-size:13px;cursor:pointer}
+.mpop-ok{background:var(--dr);color:#fff}
+.mpop-del{background:#f0f0f0;color:var(--t)}
+.mpop-cancel{background:#f0f0f0;color:var(--t)}
+.mpop-note{font-size:11px;color:var(--tl);margin-bottom:10px;line-height:1.6}
+
+/* ── 편집모드 스타일 ── */
+[contenteditable=true]{outline:1.5px dashed rgba(79,134,198,.65);border-radius:3px;cursor:text;min-width:20px;padding:1px 3px}
+.cover-txt [contenteditable=true],.end-names [contenteditable=true]{display:inline-block}
+[contenteditable=true]:focus{outline:2px solid var(--e);background:rgba(79,134,198,.06)}
+/* 사진 업로드 버튼 - 항상 absolute 배치 */
+.upbtn{display:none;position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.48);color:#fff;border:none;font-family:'Noto Serif KR',serif;font-size:12px;padding:8px;cursor:pointer;text-align:center;z-index:30}
+body.em .upbtn{display:block}
+/* 원형 사진용 업로드 버튼 */
+.cup{display:none;position:absolute;inset:0;background:rgba(0,0,0,.42);color:#fff;border:none;font-family:'Noto Serif KR',serif;font-size:12px;cursor:pointer;text-align:center;border-radius:50%;align-items:center;justify-content:center;flex-direction:column;gap:2px;z-index:30}
+body.em .cup{display:flex}
+/* 항목 삭제 버튼 */
+.idel{display:none;position:absolute;top:4px;right:4px;background:rgba(200,60,60,.85);color:#fff;border:none;border-radius:50%;width:22px;height:22px;font-size:12px;cursor:pointer;line-height:22px;text-align:center;z-index:20}
+body.em .idel{display:block}
+/* 추가 버튼 */
+.addbtn{display:none;width:100%;margin-top:8px;padding:8px;background:rgba(79,134,198,.07);border:1px dashed var(--e);color:var(--e);font-family:'Noto Serif KR',serif;font-size:13px;border-radius:8px;cursor:pointer}
+body.em .addbtn{display:block}
+/* 날짜입력 영역 */
+.dt-row{display:none;background:rgba(79,134,198,.06);border:1px solid var(--e);border-radius:8px;padding:12px;margin-bottom:14px}
+body.em .dt-row{display:block}
+.dt-row label{font-size:11px;color:var(--e);display:block;margin-bottom:6px;font-weight:500}
+.dt-inp{border:1px solid var(--e);border-radius:6px;padding:6px 10px;font-family:'Noto Serif KR',serif;font-size:13px;outline:none;background:#fff;margin:3px}
+.dt-apply{padding:7px 14px;background:var(--e);color:#fff;border:none;border-radius:6px;font-family:'Noto Serif KR',serif;font-size:12px;cursor:pointer;margin-top:4px}
+/* 주소 입력 */
+.addr-row{display:none;background:rgba(79,134,198,.06);border:1px solid var(--e);border-radius:8px;padding:12px;margin-bottom:12px}
+body.em .addr-row{display:block}
+.addr-row label{font-size:11px;color:var(--e);display:block;margin-bottom:6px;font-weight:500}
+.addr-inp{width:100%;border:1px solid var(--e);border-radius:6px;padding:7px 10px;font-family:'Noto Serif KR',serif;font-size:13px;outline:none;margin-bottom:6px}
+.addr-apply{padding:7px 14px;background:var(--e);color:#fff;border:none;border-radius:6px;font-family:'Noto Serif KR',serif;font-size:12px;cursor:pointer}
+/* 섹션 삭제 버튼 */
+.secdel{display:none;position:absolute;top:8px;right:8px;background:rgba(200,60,60,.85);color:#fff;border:none;border-radius:20px;padding:4px 12px;font-size:11px;cursor:pointer;z-index:50;font-family:'Noto Serif KR',serif}
+body.em .secdel{display:block}
+section{position:relative;overflow:hidden}
+
+/* ── 공통 섹션 ── */
+.std-sec{padding:60px 24px;border-bottom:1px solid rgba(184,151,90,.1)}
+.sec-label{font-family:'Cormorant Garamond',serif;font-size:11px;letter-spacing:4px;color:var(--g);text-transform:uppercase;text-align:center;margin-bottom:8px;display:block}
+.sec-title{font-size:20px;font-weight:400;text-align:center;margin-bottom:24px;display:block}
+.divider{width:36px;height:1px;background:var(--g);margin:0 auto 28px}
+
+/* ── 커버 ── */
+#s-cover{padding:0;border:none}
+.cover-wrap{position:relative;width:100%;height:100vh;min-height:560px}
+.cover-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.cover-grad{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.05),rgba(0,0,0,.5));pointer-events:none}
+.cover-txt{position:absolute;bottom:56px;left:0;right:0;text-align:center;color:#fff;padding:0 24px}
+.cdt{font-family:'Cormorant Garamond',serif;font-size:13px;letter-spacing:3px;opacity:.85;margin-bottom:14px}
+.cnames{font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:300;letter-spacing:4px;line-height:1.4}
+.cheart{font-size:18px;display:block;margin:3px 0;opacity:.8}
+.scroll-hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.5);font-size:20px;animation:bob 2s infinite}
+@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(6px)}}
+
+/* ── 초대글 ── */
+.inv-body{font-size:14px;line-height:2.3;color:var(--tl);text-align:center;white-space:pre-wrap;width:100%}
+.inv-parents{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:28px;font-size:13px;color:var(--tl);text-align:center;line-height:2}
+.inv-parents .bar{color:var(--g)}
+
+/* ── 예식일정 ── */
+.date-big{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:300;text-align:center;color:var(--dr);letter-spacing:2px;margin-bottom:4px}
+.day-sub{font-size:14px;color:var(--tl);text-align:center;margin-bottom:24px}
+.sched-ul{list-style:none}
+.sched-li{display:flex;gap:14px;align-items:flex-start;padding:13px 0;border-bottom:1px solid rgba(184,151,90,.15);position:relative}
+.sched-li:last-child{border-bottom:none}
+.snum{font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--r);line-height:1;min-width:18px}
+.stm{font-size:15px;font-weight:500}
+.sdesc{font-size:13px;color:var(--tl);margin-top:3px;line-height:1.7}
+.cd-box{margin-top:30px;background:var(--w);border:1px solid var(--b);border-radius:16px;padding:22px;text-align:center}
+.cd-lbl{font-size:11px;color:var(--tl);letter-spacing:2px;margin-bottom:14px}
+.cd-row{display:flex;justify-content:center;align-items:flex-start;gap:5px}
+.cd-unit{text-align:center}
+.cdn{font-family:'Cormorant Garamond',serif;font-size:34px;color:var(--dr);display:block;line-height:1}
+.cdu{font-size:9px;color:var(--tl);letter-spacing:1px;margin-top:3px}
+.cdsep{font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--b);line-height:1;padding-top:3px}
+
+/* ── About Us ── */
+.profiles{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.pcard{flex:1;min-width:130px;max-width:170px;text-align:center}
+.pp-wrap{width:110px;height:110px;border-radius:50%;overflow:hidden;margin:0 auto 12px;border:3px solid var(--b);position:relative}
+.pp-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.prole{font-size:10px;color:var(--g);letter-spacing:2px;margin-bottom:4px}
+.pnm{font-size:17px;font-weight:500;margin-bottom:6px}
+.pinfo{font-size:12px;color:var(--tl);line-height:2}
+.pinfo-line{position:relative;display:flex;align-items:center;justify-content:center;gap:4px}
+.ptags{font-size:12px;color:var(--r);margin-top:5px}
+.pline-del{display:none;background:rgba(200,60,60,.8);color:#fff;border:none;border-radius:50%;width:16px;height:16px;font-size:10px;cursor:pointer;line-height:16px;text-align:center;flex-shrink:0}
+body.em .pline-del{display:inline-block}
+.pline-add{display:none;font-size:11px;color:var(--e);background:none;border:1px dashed var(--e);border-radius:4px;padding:2px 8px;cursor:pointer;margin-top:4px;font-family:'Noto Serif KR',serif}
+body.em .pline-add{display:inline-block}
+
+/* ── 타임라인 ── */
+.tl-wrap{position:relative}
+.tl-wrap::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,var(--b) 8%,var(--b) 92%,transparent);transform:translateX(-50%)}
+.tl-item{position:relative;margin-bottom:32px}
+.tl-inner{display:flex}
+.tl-item:nth-child(odd) .tl-inner{flex-direction:row}
+.tl-item:nth-child(even) .tl-inner{flex-direction:row-reverse}
+.tlp-wrap{width:calc(50% - 20px);height:148px;border-radius:10px;overflow:hidden;flex-shrink:0;position:relative}
+.tlp-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.tl-dot-col{width:40px;flex-shrink:0;display:flex;justify-content:center;align-items:center}
+.tl-dot{width:10px;height:10px;border-radius:50%;background:var(--r);border:2px solid var(--c);box-shadow:0 0 0 2px var(--b)}
+.tl-content{width:calc(50% - 20px);flex-shrink:0;display:flex;flex-direction:column;justify-content:center;padding:0 6px}
+.tl-item:nth-child(odd) .tl-content{text-align:left}
+.tl-item:nth-child(even) .tl-content{text-align:right}
+.tldt{font-size:11px;color:var(--g);margin-bottom:3px}
+.tltt{font-size:13px;font-weight:500;margin-bottom:3px}
+.tldesc{font-size:12px;color:var(--tl);line-height:1.7}
+
+/* ── 인터뷰 ── */
+.iv-block{margin-bottom:28px}
+.iv-block:last-child{margin-bottom:0}
+.iv-q{font-size:14px;font-weight:500;padding-bottom:10px;border-bottom:1px solid var(--b);margin-bottom:12px;position:relative}
+.iv-anss{display:flex;flex-direction:column;gap:10px}
+.iv-person{display:flex;gap:12px;align-items:flex-start;background:var(--w);border:1px solid var(--b);border-radius:12px;padding:12px;position:relative}
+.iv-icon{font-size:20px;flex-shrink:0}
+.iv-role{font-size:10px;color:var(--g);margin-bottom:2px}
+.iv-txt{font-size:13px;color:var(--tl);line-height:1.8}
+
+/* ── 오시는 길 ── */
+.venue-nm{font-size:19px;font-weight:500;text-align:center;margin-bottom:4px}
+.venue-addr{font-size:13px;color:var(--tl);text-align:center;margin-bottom:16px}
+.map-wrap{width:100%;height:220px;border-radius:12px;overflow:hidden;border:1px solid var(--b);margin-bottom:14px;background:#f0ebe3;position:relative}
+.map-wrap iframe{width:100%;height:100%;border:none;display:block}
+.map-noaddr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--tl);text-align:center;padding:20px;pointer-events:none}
+.map-app-btns{display:flex;gap:8px;margin-bottom:20px}
+.map-app-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 6px;background:var(--w);border:1px solid var(--b);border-radius:10px;cursor:pointer;text-decoration:none;font-family:'Noto Serif KR',serif;font-size:11px;color:var(--tl);transition:background .15s}
+.map-app-btn:active{background:var(--b)}
+.map-icon{width:36px;height:36px;border-radius:8px;display:block}
+.tr-list{display:flex;flex-direction:column;gap:10px}
+.tr-item{background:var(--w);border:1px solid var(--b);border-radius:10px;padding:12px 14px;position:relative}
+.tr-ttl{font-size:13px;font-weight:500;margin-bottom:5px}
+.tr-body{font-size:12px;color:var(--tl);line-height:1.9;white-space:pre-wrap}
+
+/* ── 갤러리 ── */
+.gal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.gal-cell{aspect-ratio:1;overflow:hidden;border-radius:3px;position:relative}
+.gal-cell img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ── 방명록 ── */
+.gb-form{background:var(--w);border:1px solid var(--b);border-radius:14px;padding:18px;margin-bottom:20px}
+.gb-inp{width:100%;border:1px solid var(--b);border-radius:8px;padding:8px 12px;font-family:'Noto Serif KR',serif;font-size:13px;color:var(--t);background:var(--c);margin-bottom:8px;outline:none;resize:none}
+.gb-inp:focus{border-color:var(--r)}
+.gb-sub{width:100%;padding:11px;background:var(--dr);color:#fff;border:none;border-radius:8px;font-family:'Noto Serif KR',serif;font-size:14px;cursor:pointer}
+.gb-list{display:flex;flex-direction:column;gap:10px}
+.gb-item{background:var(--w);border:1px solid var(--b);border-radius:10px;padding:13px 15px}
+.gb-from{font-size:13px;font-weight:500;margin-bottom:3px}
+.gb-msg{font-size:13px;color:var(--tl);line-height:1.7}
+.gb-date{font-size:11px;color:var(--r);margin-top:5px}
+
+/* ── 계좌번호 ── */
+.acct-g{margin-bottom:22px}
+.acct-g:last-child{margin-bottom:0}
+.acct-gt{font-size:14px;font-weight:500;text-align:center;margin-bottom:10px}
+.acct-item{display:flex;align-items:center;justify-content:space-between;background:var(--w);border:1px solid var(--b);border-radius:10px;padding:12px 14px;margin-bottom:7px;position:relative}
+.acct-n{font-size:13px;font-weight:500}
+.acct-k{font-size:12px;color:var(--tl);margin-top:2px}
+.copy-btn{padding:5px 12px;background:var(--c);border:1px solid var(--b);border-radius:20px;font-family:'Noto Serif KR',serif;font-size:12px;color:var(--dr);cursor:pointer;flex-shrink:0;margin-left:10px}
+.copy-btn:active{background:var(--b)}
+
+/* ── RSVP ── */
+.rsvp-form{background:var(--w);border:1px solid var(--b);border-radius:14px;padding:22px}
+.rsvp-inp{width:100%;border:1px solid var(--b);border-radius:8px;padding:8px 12px;font-family:'Noto Serif KR',serif;font-size:13px;color:var(--t);background:var(--c);margin-bottom:8px;outline:none}
+.rsvp-inp:focus{border-color:var(--r)}
+.rsvp-rs{display:flex;gap:8px;margin-bottom:8px}
+.rsvp-r{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:10px;border:1px solid var(--b);border-radius:8px;cursor:pointer;font-size:13px;color:var(--tl);background:var(--c);transition:all .15s;user-select:none}
+.rsvp-r.on{border-color:var(--r);background:rgba(201,169,154,.12);color:var(--dr)}
+.rsvp-sub{width:100%;padding:12px;background:var(--dr);color:#fff;border:none;border-radius:8px;font-family:'Noto Serif KR',serif;font-size:14px;cursor:pointer;margin-top:2px}
+
+/* ── 엔딩 ── */
+#s-ending{padding:0;border:none}
+.end-wrap{position:relative;width:100%;height:400px}
+.end-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.end-grad{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,.08));pointer-events:none}
+.end-txt{position:absolute;bottom:0;left:0;right:0;padding:36px 24px;text-align:center;color:#fff}
+.end-body{font-size:14px;line-height:2.1;opacity:.9;margin-bottom:16px;white-space:pre-wrap}
+.end-names{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;letter-spacing:3px}
+
+.footer{background:#3a2e28;color:rgba(255,255,255,.3);text-align:center;padding:20px;font-size:11px;letter-spacing:1px}
+
+/* ── 입장 화면 ── */
+#entrance{position:fixed;inset:0;z-index:9980;display:flex;align-items:center;justify-content:center;transition:opacity .9s}
+#ent-bg{position:absolute;inset:0;background:linear-gradient(160deg,#3a2e28 0%,#6a4a3a 55%,#9c6b5e 100%);background-size:cover;background-position:center}
+#ent-bg::after{content:'';position:absolute;inset:0;background:rgba(20,12,8,.48)}
+.ent-content{position:relative;z-index:1;text-align:center;color:#fff;padding:48px 32px}
+.ent-eyebrow{font-family:'Cormorant Garamond',serif;font-size:11px;letter-spacing:6px;opacity:.55;margin-bottom:32px;text-transform:uppercase}
+.ent-names{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:300;letter-spacing:4px;margin-bottom:6px;line-height:1.3}
+.ent-and{font-size:26px;opacity:.7;display:inline-block;margin:0 6px;vertical-align:middle}
+.ent-date-txt{font-family:'Cormorant Garamond',serif;font-size:13px;letter-spacing:4px;opacity:.6;margin-bottom:52px}
+.ent-btn{display:inline-flex;flex-direction:column;align-items:center;gap:5px;padding:15px 42px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.36);border-radius:40px;color:#fff;font-family:'Noto Serif KR',serif;font-size:15px;cursor:pointer;letter-spacing:2px;backdrop-filter:blur(6px);transition:background .2s;-webkit-tap-highlight-color:transparent}
+.ent-btn:active{background:rgba(255,255,255,.26)}
+.ent-music-note{font-size:10px;opacity:.55;letter-spacing:1px}
+body.entering{overflow:hidden}
+/* 섹션 추가 버튼 */
+.sadd-btn{padding:11px 8px;background:#f8f5f2;border:1px solid var(--b);border-radius:8px;font-family:'Noto Serif KR',serif;font-size:12px;cursor:pointer;text-align:center;color:var(--t);transition:background .15s}
+.sadd-btn:active{background:var(--b)}
+
+/* Toast */
+#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.9);background:rgba(40,30,24,.9);color:#fff;padding:10px 20px;border-radius:30px;font-size:13px;z-index:9999;opacity:0;pointer-events:none;transition:all .22s;max-width:280px;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style>
+</head>
+<body>
+
+<!-- ── 입장 화면 ── -->
+<div id="entrance">
+  <div id="ent-bg"></div>
+  <div class="ent-content">
+    <div class="ent-eyebrow">We're Getting Married</div>
+    <div class="ent-names">
+      <span id="ent-g">신랑이름</span>
+      <span class="ent-and">❤</span>
+      <span id="ent-b">신부이름</span>
+    </div>
+    <div class="ent-date-txt" id="ent-dt">2027. 02. 14</div>
+    <button class="ent-btn" onclick="enterCard()">
+      청첩장 보기
+      <span class="ent-music-note" id="ent-mnote"></span>
+    </button>
+  </div>
+</div>
+
+<!-- ── 고정 UI ── -->
+<input type="file" id="file-input" accept="image/*" style="display:none">
+<div id="yt-container"><div id="yt-player"></div></div>
+<audio id="bgm" loop preload="auto" playsinline></audio>
+
+<div id="toolbar">
+  <button class="tb" id="btn-export" onclick="exportHTML()" style="display:none">📥 완성본 저장</button>
+  <button class="tb" id="btn-save" onclick="saveAll()" style="display:none">💾 저장</button>
+  <button class="tb" id="btn-sec" onclick="openSP()">📋 섹션 관리</button>
+  <button class="tb" id="btn-edit" onclick="toggleEdit()">✏️ 편집 시작</button>
+</div>
+
+<button id="mbtn" onclick="musicClick()" title="배경음악">🎵</button>
+
+<!-- 음악 설정 팝업 -->
+<div id="mpop">
+  <div class="mpop-ttl">🎵 배경음악 설정</div>
+  <p class="mpop-note">유튜브 링크를 붙여넣으면 청첩장에서 음악이 재생됩니다.<br>예) https://youtu.be/xxxxx</p>
+  <input class="mpop-inp" id="mpop-inp" type="url" placeholder="유튜브 링크 붙여넣기">
+  <div class="mpop-btns">
+    <button class="mpop-btn mpop-ok" onclick="setMusic()">적용</button>
+    <button class="mpop-btn mpop-del" onclick="removeMusic()">삭제</button>
+    <button class="mpop-btn mpop-cancel" onclick="closeMpop()">닫기</button>
+  </div>
+</div>
+
+<!-- 섹션 관리 패널 -->
+<div id="backdrop" onclick="closeSP()"></div>
+<div id="spanel">
+  <div class="sp-head">
+    <span class="sp-ttl">📋 섹션 관리</span>
+    <button class="sp-x" onclick="closeSP()">✕</button>
+  </div>
+  <div id="sp-list">
+    <!-- JS로 생성 -->
+  </div>
+  <!-- 섹션 추가 -->
+  <div style="padding:16px 20px 8px;border-top:2px solid #f4f4f4;margin-top:4px">
+    <div style="font-size:12px;font-weight:500;color:var(--tl);margin-bottom:12px;letter-spacing:1px">➕ 새 섹션 추가</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="sadd-btn" onclick="addCustomSec('text');closeSP()">📝 텍스트</button>
+      <button class="sadd-btn" onclick="addCustomSec('photo');closeSP()">🖼 사진</button>
+      <button class="sadd-btn" onclick="addCustomSec('dresscode');closeSP()">👔 드레스코드</button>
+      <button class="sadd-btn" onclick="addCustomSec('thanks');closeSP()">🙏 감사 인사</button>
+    </div>
+  </div>
+</div>
+
+<!-- 서식 툴바 -->
+<div id="fmt">
+  <button class="fb" onclick="fmtSz(-1)">A-</button>
+  <span id="fsz">--</span>
+  <button class="fb" onclick="fmtSz(1)">A+</button>
+  <div class="fsep"></div>
+  <button class="fb" id="fa-l" onclick="fmtAlign('left')" title="왼쪽">≡</button>
+  <button class="fb" id="fa-c" onclick="fmtAlign('center')" title="가운데">☰</button>
+  <button class="fb" id="fa-r" onclick="fmtAlign('right')" title="오른쪽">≡</button>
+  <div class="fsep"></div>
+  <button class="fb" id="fb-b" onclick="fmtCmd('bold')" style="font-weight:bold">B</button>
+  <button class="fb" id="fb-i" onclick="fmtCmd('italic')" style="font-style:italic">I</button>
+  <div class="fsep"></div>
+  <button class="fb" onclick="fmtColor('#9c6b5e')">🎨</button>
+  <div class="fsep"></div>
+  <button class="fb" onclick="undoAction()" title="실행 취소 (Ctrl+Z)">↩</button>
+  <button class="fb" onclick="redoAction()" title="다시 실행 (Ctrl+Y)">↪</button>
+</div>
+
+<!-- 편집 배너 -->
+<div class="wrap">
+<div id="edit-banner">✏️ 편집 모드 &nbsp;|&nbsp; 글자 클릭→수정 &nbsp;·&nbsp; 📷 버튼→사진 변경 &nbsp;·&nbsp; A-A+ 버튼→글자 크기</div>
+
+<!-- ①커버 -->
+<section id="s-cover">
+  <div class="cover-wrap">
+    <img id="img-cover" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='800'%3E%3Crect fill='%23ddc8b8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23b89080' font-size='15' font-family='serif'%3E📷 커버 사진%3C/text%3E%3C/svg%3E" alt="커버">
+    <button class="upbtn" onclick="pick('cover')">📷 커버 사진 변경</button>
+  </div>
+  <div class="cover-grad"></div>
+  <div class="cover-txt">
+    <div class="cdt" contenteditable="false" id="c-date">2027. 02. 14. 일요일 오전 11시</div>
+    <div class="cnames">
+      <span contenteditable="false" id="c-groom">신랑이름</span>
+      <span class="cheart">❤</span>
+      <span contenteditable="false" id="c-bride">신부이름</span>
+    </div>
+  </div>
+  <div class="scroll-hint">↓</div>
+</section>
+
+<!-- ②초대글 -->
+<section id="s-invite" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-invite')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-invite">Invitation</span>
+  <div class="divider"></div>
+  <div class="inv-body" contenteditable="false" id="inv-body">저희 두 사람의 작은 만남이
+
+진실한 사랑으로 꽃피어
+
+오늘 이 자리를 빛내는 결혼식으로 이어졌습니다.
+
+
+평생 서로를 귀히 여기며
+
+처음의 설렘과 순수함을 잃지 않고
+
+존중하고 아껴 나가겠습니다.
+
+
+믿음과 사랑을 기초로 한 이 날에
+
+여러분의 따뜻한 축복이 함께 한다면
+
+더할 나위 없는 기쁨으로 간직하겠습니다.</div>
+  <div class="inv-parents">
+    <span contenteditable="false" id="gp">신랑아버지 · 신랑어머니</span>의 아들
+    <span class="bar">|</span>
+    <span contenteditable="false" id="gfn">신랑이름</span>
+    <span class="bar">·</span>
+    <span contenteditable="false" id="bfn">신부이름</span>
+    <span class="bar">|</span>
+    <span contenteditable="false" id="bp">신부아버지 · 신부어머니</span>의 딸
+  </div>
+</section>
+
+<!-- ③예식일정 -->
+<section id="s-wday" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-wday')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-wday">Wedding Day</span>
+  <div class="divider"></div>
+  <!-- 날짜/시간 편집 입력창 (편집모드에서만 표시) -->
+  <div class="dt-row">
+    <label>📅 날짜와 시간을 설정하면 카운트다운이 자동으로 바뀝니다</label>
+    <input class="dt-inp" type="date" id="dt-date" value="2027-02-14">
+    <input class="dt-inp" type="time" id="dt-time" value="11:00">
+    <br>
+    <button class="dt-apply" onclick="applyDt()">적용</button>
+  </div>
+  <div class="date-big" contenteditable="false" id="w-date">2027. 02. 14</div>
+  <div class="day-sub" contenteditable="false" id="w-day">일요일 오전 11시</div>
+  <ul class="sched-ul" id="sched-ul">
+    <li class="sched-li">
+      <span class="snum">1</span>
+      <div>
+        <div class="stm" contenteditable="false">오전 11시</div>
+        <div class="sdesc" contenteditable="false">가족과 가까운 지인분들과 함께하는 조용한 예식</div>
+      </div>
+      <button class="idel" onclick="this.closest('li').remove()">✕</button>
+    </li>
+    <li class="sched-li">
+      <span class="snum">2</span>
+      <div>
+        <div class="stm" contenteditable="false">오후 2시</div>
+        <div class="sdesc" contenteditable="false">조금 더 편하게, 함께 웃고 파티를 즐기는 예식</div>
+      </div>
+      <button class="idel" onclick="this.closest('li').remove()">✕</button>
+    </li>
+  </ul>
+  <button class="addbtn" onclick="addSched()">+ 일정 추가</button>
+  <div class="cd-box">
+    <div class="cd-lbl">D - DAY</div>
+    <div class="cd-row">
+      <div class="cd-unit"><span class="cdn" id="cd-d">--</span><div class="cdu">DAYS</div></div>
+      <div class="cdsep">:</div>
+      <div class="cd-unit"><span class="cdn" id="cd-h">--</span><div class="cdu">HRS</div></div>
+      <div class="cdsep">:</div>
+      <div class="cd-unit"><span class="cdn" id="cd-m">--</span><div class="cdu">MIN</div></div>
+      <div class="cdsep">:</div>
+      <div class="cd-unit"><span class="cdn" id="cd-s">--</span><div class="cdu">SEC</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ④About Us -->
+<section id="s-about" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-about')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-about">About Us</span>
+  <span class="sec-title" contenteditable="false" id="ttl-about">저희를 소개합니다</span>
+  <div class="divider"></div>
+  <div class="profiles">
+    <!-- 신랑 -->
+    <div class="pcard">
+      <div class="pp-wrap">
+        <img id="img-groom-p" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110'%3E%3Crect fill='%23ddc8b8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23b89080' font-size='11'%3E신랑%3C/text%3E%3C/svg%3E" alt="신랑">
+        <button class="cup" onclick="pick('groom-p')">📷<br>사진 변경</button>
+      </div>
+      <div class="prole">신랑</div>
+      <div class="pnm" contenteditable="false" id="g-name">이윤종</div>
+      <div class="pinfo" id="g-info">
+        <div class="pinfo-line"><span contenteditable="false">이○○ · 박○○의 아들</span><button class="pline-del" onclick="this.parentElement.remove()">✕</button></div>
+        <div class="pinfo-line"><span contenteditable="false">1990년 12월 10일</span><button class="pline-del" onclick="this.parentElement.remove()">✕</button></div>
+        <div class="pinfo-line"><span contenteditable="false">ISTP</span><button class="pline-del" onclick="this.parentElement.remove()">✕</button></div>
+      </div>
+      <div class="ptags" contenteditable="false" id="g-tags">#캠핑 #러닝</div>
+      <button class="pline-add" onclick="addPinfo('g-info')">+ 항목 추가</button>
+    </div>
+    <!-- 신부 -->
+    <div class="pcard">
+      <div class="pp-wrap">
+        <img id="img-bride-p" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110'%3E%3Crect fill='%23ddc8b8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23b89080' font-size='11'%3E신부%3C/text%3E%3C/svg%3E" alt="신부">
+        <button class="cup" onclick="pick('bride-p')">📷<br>사진 변경</button>
+      </div>
+      <div class="prole">신부</div>
+      <div class="pnm" contenteditable="false" id="b-name">이다영</div>
+      <div class="pinfo" id="b-info">
+        <div class="pinfo-line"><span contenteditable="false">이○○ · 윤○○의 딸</span><button class="pline-del" onclick="this.parentElement.remove()">✕</button></div>
+        <div class="pinfo-line"><span contenteditable="false">1993년 3월 14일</span><button class="pline-del" onclick="this.parentElement.remove()">✕</button></div>
+        <div class="pinfo-line"><span contenteditable="false">ESTJ</span><button class="pline-del" onclick="this.parentElement.remove()">✕</button></div>
+      </div>
+      <div class="ptags" contenteditable="false" id="b-tags">#스노우보드 #캠핑</div>
+      <button class="pline-add" onclick="addPinfo('b-info')">+ 항목 추가</button>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤타임라인 -->
+<section id="s-tl" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-tl')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-tl">Our Timeline</span>
+  <span class="sec-title" contenteditable="false" id="ttl-tl">우리의 이야기</span>
+  <div class="divider"></div>
+  <div class="tl-wrap" id="tl-wrap">
+    <div class="tl-item">
+      <div class="tl-inner">
+        <div class="tlp-wrap"><img id="img-tl0" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='148'%3E%3Crect fill='%23ddc8b8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23b89080' font-size='11'%3E사진%3C/text%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px" onclick="pick('tl0')">📷</button></div>
+        <div class="tl-dot-col"><div class="tl-dot"></div></div>
+        <div class="tl-content">
+          <div class="tldt" contenteditable="false">14년 1월</div>
+          <div class="tltt" contenteditable="false">🎬 첫 만남</div>
+          <div class="tldesc" contenteditable="false">같은 곳에서 함께 일하다 서로에게 마음이 닿은 날</div>
+        </div>
+      </div>
+      <button class="idel" onclick="this.closest('.tl-item').remove()">✕</button>
+    </div>
+    <div class="tl-item">
+      <div class="tl-inner">
+        <div class="tlp-wrap"><img id="img-tl1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='148'%3E%3Crect fill='%23cfc0b0'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23b89080' font-size='11'%3E사진%3C/text%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px" onclick="pick('tl1')">📷</button></div>
+        <div class="tl-dot-col"><div class="tl-dot"></div></div>
+        <div class="tl-content">
+          <div class="tldt" contenteditable="false">연애 기간</div>
+          <div class="tltt" contenteditable="false">🫶 함께 걸어온 시간</div>
+          <div class="tldesc" contenteditable="false">오랜 시간 서로를 알아가며 조금씩 닮아온 마음들</div>
+        </div>
+      </div>
+      <button class="idel" onclick="this.closest('.tl-item').remove()">✕</button>
+    </div>
+    <div class="tl-item">
+      <div class="tl-inner">
+        <div class="tlp-wrap"><img id="img-tl2" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='148'%3E%3Crect fill='%23e4d4c4'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23b89080' font-size='11'%3E사진%3C/text%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px" onclick="pick('tl2')">📷</button></div>
+        <div class="tl-dot-col"><div class="tl-dot"></div></div>
+        <div class="tl-content">
+          <div class="tldt" contenteditable="false">프로포즈</div>
+          <div class="tltt" contenteditable="false">🏡 특별한 날</div>
+          <div class="tldesc" contenteditable="false">익숙한 공간이 특별해진 날, 우리의 약속이 시작된 순간</div>
+        </div>
+      </div>
+      <button class="idel" onclick="this.closest('.tl-item').remove()">✕</button>
+    </div>
+  </div>
+  <button class="addbtn" onclick="addTl()">+ 타임라인 추가</button>
+</section>
+
+<!-- ⑥인터뷰 -->
+<section id="s-iv" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-iv')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-iv">Interview</span>
+  <span class="sec-title" contenteditable="false" id="ttl-iv">우리에게 물었습니다</span>
+  <div class="divider"></div>
+  <div id="iv-wrap">
+    <div class="iv-block">
+      <div class="iv-q" contenteditable="false">Q1. 첫인상은 어땠나요?
+        <button class="idel" style="position:relative;top:0;right:0;display:none;margin-left:8px" onclick="this.closest('.iv-block').remove()">✕</button>
+      </div>
+      <div class="iv-anss">
+        <div class="iv-person"><div class="iv-icon">🤵🏻</div><div><div class="iv-role">신랑</div><div class="iv-txt" contenteditable="false">아주 밝고 에너지가 넘쳤어요. 처음 만났는데도 오래 알던 사람처럼 편했어요.</div></div></div>
+        <div class="iv-person"><div class="iv-icon">👰🏻‍♀️</div><div><div class="iv-role">신부</div><div class="iv-txt" contenteditable="false">말수가 적지만 진중한 느낌이었어요. 눈웃음이 인상적이었고요 :)</div></div></div>
+      </div>
+    </div>
+    <div class="iv-block">
+      <div class="iv-q" contenteditable="false">Q2. 결혼을 결심한 계기가 있다면?
+        <button class="idel" style="position:relative;top:0;right:0;display:none;margin-left:8px" onclick="this.closest('.iv-block').remove()">✕</button>
+      </div>
+      <div class="iv-anss">
+        <div class="iv-person"><div class="iv-icon">🤵🏻</div><div><div class="iv-role">신랑</div><div class="iv-txt" contenteditable="false">매일의 사소한 순간들이 즐겁고 편안했어요. '아, 이 사람이구나' 싶었죠.</div></div></div>
+        <div class="iv-person"><div class="iv-icon">👰🏻‍♀️</div><div><div class="iv-role">신부</div><div class="iv-txt" contenteditable="false">어떤 상황에서도 저를 먼저 생각해주는 마음. 그 따뜻함이 확신이 되었어요.</div></div></div>
+      </div>
+    </div>
+    <div class="iv-block">
+      <div class="iv-q" contenteditable="false">Q3. 신혼여행은 어디로 가나요?
+        <button class="idel" style="position:relative;top:0;right:0;display:none;margin-left:8px" onclick="this.closest('.iv-block').remove()">✕</button>
+      </div>
+      <div class="iv-anss">
+        <div class="iv-person"><div class="iv-icon">✈️</div><div><div class="iv-role">신랑·신부</div><div class="iv-txt" contenteditable="false">신혼여행 장소를 입력해주세요.</div></div></div>
+      </div>
+    </div>
+  </div>
+  <button class="addbtn" onclick="addIv()">+ Q&amp;A 추가</button>
+</section>
+
+<!-- ⑦오시는 길 -->
+<section id="s-loc" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-loc')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-loc">Location</span>
+  <span class="sec-title" contenteditable="false" id="ttl-loc">오시는 길</span>
+  <div class="divider"></div>
+  <div class="addr-row">
+    <label>📍 예식장 이름과 주소를 입력하면 저장됩니다. 하객은 아래 <b>네이버지도·카카오맵·티맵</b> 버튼으로 길찾기를 할 수 있어요.</label>
+    <input class="addr-inp" id="vi-name" type="text" placeholder="예식장 이름 (예: 롯데호텔 서울)">
+    <textarea class="addr-inp" id="vi-addr" rows="2" placeholder="예식장 주소 입력 (예: 서울 중구 을지로 30)" style="resize:none"></textarea>
+    <button class="addr-apply" onclick="applyAddr()">지도 불러오기</button>
+  </div>
+  <div class="venue-nm" contenteditable="false" id="v-name">예식장 이름</div>
+  <div class="venue-addr" contenteditable="false" id="v-addr">주소를 입력해주세요</div>
+  <div class="map-wrap" id="map-wrap">
+    <div class="map-noaddr" id="map-noaddr">편집 모드에서 주소를 입력하면<br>지도가 표시됩니다</div>
+    <iframe id="map-frame" src="" style="display:none" allowfullscreen loading="lazy"></iframe>
+  </div>
+  <!-- 지도 앱 버튼 -->
+  <div class="map-app-btns">
+    <a class="map-app-btn" onclick="openMap('naver');return false" href="#">
+      <img class="map-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2303C75A'/%3E%3Cpath d='M10 27V9h5.2l6.6 11.4V9H27v18h-5.2L15.2 15.6V27H10z' fill='white'/%3E%3C/svg%3E" alt="네이버">
+      <span>네이버지도</span>
+    </a>
+    <a class="map-app-btn" onclick="openMap('kakao');return false" href="#">
+      <img class="map-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23FEE500'/%3E%3Cellipse cx='18' cy='17' rx='11' ry='9.5' fill='%233C1E1E'/%3E%3Cpolygon points='13,24 16,20 18,23' fill='%23FEE500'/%3E%3C/svg%3E" alt="카카오">
+      <span>카카오맵</span>
+    </a>
+    <a class="map-app-btn" onclick="openMap('tmap');return false" href="#">
+      <img class="map-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%230064FF'/%3E%3Ctext x='18' y='25' text-anchor='middle' fill='white' font-size='20' font-weight='bold' font-family='Arial'%3ET%3C/text%3E%3C/svg%3E" alt="티맵">
+      <span>티맵</span>
+    </a>
+  </div>
+  <div class="tr-list">
+    <div class="tr-item">
+      <div class="tr-ttl" contenteditable="false">🚗 자가용</div>
+      <div class="tr-body" contenteditable="false">자가용 이용 방법을 입력해주세요.
+🅿️ 주차 안내도 추가할 수 있어요.</div>
+    </div>
+    <div class="tr-item">
+      <div class="tr-ttl" contenteditable="false">🚆 지하철</div>
+      <div class="tr-body" contenteditable="false">지하철 이용 방법을 입력해주세요.</div>
+    </div>
+    <div class="tr-item">
+      <div class="tr-ttl" contenteditable="false">🚌 버스</div>
+      <div class="tr-body" contenteditable="false">버스 이용 방법을 입력해주세요.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑧갤러리 -->
+<section id="s-gal" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-gal')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-gal">Gallery</span>
+  <span class="sec-title" contenteditable="false" id="ttl-gal">갤러리</span>
+  <div class="divider"></div>
+  <div class="gal-grid" id="gal-grid">
+    <div class="gal-cell"><img id="img-g0" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect fill='%23ddc8b8'/%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px" onclick="pick('g0')">📷</button><button class="idel" onclick="this.closest('.gal-cell').remove()">✕</button></div>
+    <div class="gal-cell"><img id="img-g1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect fill='%23cfc0b0'/%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px" onclick="pick('g1')">📷</button><button class="idel" onclick="this.closest('.gal-cell').remove()">✕</button></div>
+    <div class="gal-cell"><img id="img-g2" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect fill='%23e4d4c4'/%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px" onclick="pick('g2')">📷</button><button class="idel" onclick="this.closest('.gal-cell').remove()">✕</button></div>
+    <div class="gal-cell"><img id="img-g3" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect fill='%23ddc8b8'/%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px" onclick="pick('g3')">📷</button><button class="idel" onclick="this.closest('.gal-cell').remove()">✕</button></div>
+    <div class="gal-cell"><img id="img-g4" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect fill='%23cfc0b0'/%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px" onclick="pick('g4')">📷</button><button class="idel" onclick="this.closest('.gal-cell').remove()">✕</button></div>
+    <div class="gal-cell"><img id="img-g5" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect fill='%23e4d4c4'/%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px" onclick="pick('g5')">📷</button><button class="idel" onclick="this.closest('.gal-cell').remove()">✕</button></div>
+  </div>
+  <button class="addbtn" onclick="addGal()">+ 사진 추가</button>
+</section>
+
+<!-- ⑨방명록 -->
+<section id="s-gb" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-gb')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-gb">Guestbook</span>
+  <span class="sec-title" contenteditable="false" id="ttl-gb">방명록</span>
+  <div class="divider"></div>
+  <div class="gb-form">
+    <input class="gb-inp" id="gb-from" placeholder="이름">
+    <textarea class="gb-inp" id="gb-msg" rows="3" placeholder="따뜻한 축하 메시지를 남겨주세요 💌"></textarea>
+    <button class="gb-sub" onclick="submitGb()">방명록 남기기</button>
+  </div>
+  <div class="gb-list" id="gb-list"></div>
+</section>
+
+<!-- ⑩계좌번호 -->
+<section id="s-acct" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-acct')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-acct">Account</span>
+  <span class="sec-title" contenteditable="false" id="ttl-acct">마음 전하는 곳</span>
+  <div class="divider"></div>
+  <p style="font-size:13px;color:var(--tl);text-align:center;margin-bottom:24px;line-height:1.9">참석이 어려우신 분들을 위해<br>계좌번호를 안내해 드립니다.</p>
+  <div class="acct-g">
+    <div class="acct-gt">신랑측 계좌번호</div>
+    <div id="g-accts">
+      <div class="acct-item"><div><div class="acct-n" contenteditable="false">신랑이름</div><div class="acct-k" contenteditable="false">은행명 000-0000-0000</div></div><button class="copy-btn" onclick="copyAcct(this)">복사</button><button class="idel" onclick="this.closest('.acct-item').remove()">✕</button></div>
+    </div>
+    <button class="addbtn" onclick="addAcct('g-accts')">+ 신랑측 계좌 추가</button>
+  </div>
+  <div class="acct-g">
+    <div class="acct-gt">신부측 계좌번호</div>
+    <div id="b-accts">
+      <div class="acct-item"><div><div class="acct-n" contenteditable="false">신부이름</div><div class="acct-k" contenteditable="false">은행명 000-0000-0000</div></div><button class="copy-btn" onclick="copyAcct(this)">복사</button><button class="idel" onclick="this.closest('.acct-item').remove()">✕</button></div>
+    </div>
+    <button class="addbtn" onclick="addAcct('b-accts')">+ 신부측 계좌 추가</button>
+  </div>
+</section>
+
+<!-- ⑪RSVP -->
+<section id="s-rsvp" class="std-sec">
+  <button class="secdel" onclick="hideSection('s-rsvp')">✕ 섹션 숨기기</button>
+  <span class="sec-label" contenteditable="false" id="lbl-rsvp">RSVP</span>
+  <span class="sec-title" contenteditable="false" id="ttl-rsvp">참석 의사 전달</span>
+  <div class="divider"></div>
+  <div class="rsvp-form">
+    <input class="rsvp-inp" id="rv-name" placeholder="이름">
+    <input class="rsvp-inp" id="rv-phone" type="tel" placeholder="연락처 (선택)">
+    <div class="rsvp-rs">
+      <div class="rsvp-r on" id="rr-y" onclick="selR('yes')">🎉 참석합니다</div>
+      <div class="rsvp-r" id="rr-n" onclick="selR('no')">😢 불참합니다</div>
+    </div>
+    <input class="rsvp-inp" id="rv-cnt" type="number" placeholder="참석 인원" min="1">
+    <button class="rsvp-sub" onclick="submitRsvp()">전달하기</button>
+  </div>
+</section>
+
+<!-- ⑫엔딩 -->
+<section id="s-ending">
+  <div class="end-wrap">
+    <img id="img-ending" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='400'%3E%3Crect fill='%23ddc8b8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23b89080' font-size='14'%3E📷 엔딩 사진%3C/text%3E%3C/svg%3E" alt="엔딩">
+    <button class="upbtn" onclick="pick('ending')">📷 엔딩 사진 변경</button>
+  </div>
+  <div class="end-grad"></div>
+  <div class="end-txt">
+    <div class="end-body" contenteditable="false" id="end-body">저희의 새로운 시작을
+함께 해주셔서 감사합니다.</div>
+    <div class="end-names">
+      <span contenteditable="false" id="end-g">신랑이름</span>
+      &nbsp;·&nbsp;
+      <span contenteditable="false" id="end-b">신부이름</span>
+    </div>
+  </div>
+</section>
+
+<div class="footer">© 모바일청첩장</div>
+</div><!-- /wrap -->
+
+<div id="toast"></div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 상수 & 상태
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const SK='wc4', SK_IMG='wc4i', SK_MUSIC='wc4m', SK_SECS='wc4s', SK_MAP='wc4map';
+let em=false, activeEl=null, pendingImg=null, tlN=5, gN=10, ytId=null, musicOn=false;
+
+// 지도 표시 방식 옵션
+//  false → 주소 + '네이버지도에서 보기' 버튼만 표시 (네이버는 개발자키 없이는 화면에 지도 삽입 불가)
+//  true  → 입력한 주소로 '구글지도'를 화면에 직접 표시
+const USE_GOOGLE_MAP = true;
+
+// ── 배경음악 설정 ──────────────────────────────
+//  방법 A) MP3 파일 (가장 안정적 · 인터넷 없이/로컬에서도 재생됨)
+//     → mp3 파일을 이 HTML과 '같은 폴더'에 두고 파일명을 적으세요. 예: const MUSIC_FILE = 'song.mp3';
+//  방법 B) 유튜브 링크 (반드시 웹에 올린 뒤에만 재생됨 · 파일 더블클릭으로는 안 됨)
+//     → 예: const MUSIC_YT = 'https://youtu.be/동영상ID';
+const MUSIC_FILE = '';
+const MUSIC_YT   = '';
+let audioEl = null;   // MP3 모드일 때의 오디오 요소
+
+// 섹션 목록 (id, 이름)
+const SECS=[
+  {id:'s-invite',nm:'초대글'},
+  {id:'s-wday',nm:'예식 일정'},
+  {id:'s-about',nm:'신랑·신부 소개'},
+  {id:'s-tl',nm:'우리의 이야기'},
+  {id:'s-iv',nm:'인터뷰'},
+  {id:'s-loc',nm:'오시는 길'},
+  {id:'s-gal',nm:'갤러리'},
+  {id:'s-gb',nm:'방명록'},
+  {id:'s-acct',nm:'계좌번호'},
+  {id:'s-rsvp',nm:'참석 의사'},
+];
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 입장 화면
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function initEntrance(){
+  const g=document.getElementById('c-groom');
+  const b=document.getElementById('c-bride');
+  const dt=document.getElementById('w-date');
+  if(g) document.getElementById('ent-g').textContent=g.textContent.trim()||'신랑이름';
+  if(b) document.getElementById('ent-b').textContent=b.textContent.trim()||'신부이름';
+  if(dt) document.getElementById('ent-dt').textContent=dt.textContent.trim();
+  document.getElementById('ent-mnote').textContent='';
+  // 커버 사진을 배경으로
+  const ci=document.getElementById('img-cover');
+  if(ci&&ci.src&&!ci.src.includes('svg+xml')){
+    document.getElementById('ent-bg').style.backgroundImage=`url(${ci.src})`;
+  }
+  document.body.classList.add('entering');
+}
+// ── 통합 배경음악 제어 (MP3 우선, 없으면 유튜브) ──
+function hasBGM(){ return !!(audioEl || ytId); }
+function playBGM(){
+  if(audioEl){ const p=audioEl.play(); if(p&&p.catch) p.catch(()=>{}); return; }
+  if(ytId){
+    if(ytPlayerReady&&ytPlayer){ try{ytPlayer.playVideo();}catch(e){} }
+    else { pendingPlay=true; if(!ytPlayer) ensureYTPlayer(); }
+  }
+}
+function pauseBGM(){
+  if(audioEl){ try{audioEl.pause();}catch(e){} return; }
+  if(ytPlayer){ try{ytPlayer.pauseVideo();}catch(e){} }
+}
+
+function enterCard(){
+  // '청첩장 보기'는 사용자 클릭(제스처)이므로 이 안에서 재생하면 소리 자동재생이 허용됨
+  if(hasBGM()){
+    playBGM();
+    musicOn=true;
+    const btn=document.getElementById('mbtn');
+    btn.textContent='⏸'; btn.classList.add('playing');
+    // 안전장치: 입장 클릭만으로 막히는 브라우저 대비 → 화면을 처음 한 번 터치하면 재생
+    const kick=()=>{
+      if(musicOn) playBGM();
+      document.removeEventListener('pointerdown',kick);
+      document.removeEventListener('touchend',kick);
+      document.removeEventListener('click',kick);
+    };
+    document.addEventListener('pointerdown',kick);
+    document.addEventListener('touchend',kick);
+    document.addEventListener('click',kick);
+  }
+  const ent=document.getElementById('entrance');
+  ent.style.opacity='0';
+  document.body.classList.remove('entering');
+  setTimeout(()=>{ent.style.display='none';},900);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 초기화
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+document.addEventListener('DOMContentLoaded',()=>{
+  // 공유용 파일이면 편집 관련 UI를 완전히 차단
+  if(window.__WC_SHARE__){
+    const tb=document.getElementById('toolbar'); if(tb) tb.style.display='none';
+  }
+  loadAll();
+  buildSP();
+  runClock();
+  renderGb();
+  // 배경음악 설정: MP3 파일이 있으면 MP3(가장 안정적), 없으면 유튜브
+  const savedYt = localStorage.getItem(SK_MUSIC) || extractYtId(MUSIC_YT) || null;
+  if(MUSIC_FILE){
+    audioEl=document.getElementById('bgm');
+    audioEl.src=MUSIC_FILE; audioEl.loop=true;
+    document.getElementById('mbtn').style.opacity='1';
+  } else if(savedYt){
+    ytId=savedYt;
+    ensureYTPlayer();   // API 로딩 순서와 상관없이 플레이어를 확실히 생성
+    document.getElementById('mbtn').style.opacity='1';
+  } else {
+    document.getElementById('mbtn').style.opacity='0.5';
+  }
+  initEntrance();
+
+  // 파일 업로드
+  document.getElementById('file-input').addEventListener('change',function(e){
+    const f=e.target.files[0];
+    if(!f||!pendingImg) return;
+    const rd=new FileReader();
+    rd.onload=ev=>{
+      const b64=ev.target.result;
+      const img=document.getElementById('img-'+pendingImg);
+      if(img){ img.src=b64; saveImg(pendingImg,b64); }
+      toast('사진이 변경되었습니다 ✓');
+      pendingImg=null;
+    };
+    rd.readAsDataURL(f);
+    e.target.value='';
+  });
+
+  // 포커스 감지 (서식 툴바)
+  document.addEventListener('focusin',e=>{
+    if(!em) return;
+    if(e.target.isContentEditable){
+      activeEl=e.target;
+      syncFmt();
+    }
+  });
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 사진 업로드
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function pick(id){
+  pendingImg=id;
+  document.getElementById('file-input').click();
+}
+function saveImg(id,b64){
+  try{
+    const imgs=JSON.parse(localStorage.getItem(SK_IMG)||'{}');
+    imgs[id]=b64;
+    localStorage.setItem(SK_IMG,JSON.stringify(imgs));
+  }catch(e){}
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 편집 모드 토글
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function toggleEdit(){
+  em=!em;
+  document.body.classList.toggle('em',em);
+  document.querySelectorAll('[contenteditable]').forEach(el=>{
+    el.contentEditable=em?'true':'false';
+  });
+  const btn=document.getElementById('btn-edit');
+  btn.textContent=em?'✓ 편집 완료':'✏️ 편집 시작';
+  btn.style.background=em?'#5a8a5a':'var(--dr)';
+  document.getElementById('btn-sec').style.display=em?'flex':'none';
+  document.getElementById('btn-save').style.display=em?'flex':'none';
+  document.getElementById('btn-export').style.display=em?'flex':'none';
+  if(!em){ saveAll(); toast('저장되었습니다 ✓'); }
+  else toast('편집 모드 — 글자 클릭하여 수정, 📷 버튼으로 사진 변경');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 서식 툴바
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function syncFmt(){
+  if(!activeEl) return;
+  const cs=window.getComputedStyle(activeEl);
+  const sz=Math.round(parseFloat(cs.fontSize));
+  document.getElementById('fsz').textContent=sz+'px';
+  const al=activeEl.style.textAlign||cs.textAlign||'left';
+  ['l','c','r'].forEach(x=>{
+    document.getElementById('fa-'+x).classList.toggle('on',
+      (x==='l'&&al==='left')||(x==='c'&&al==='center')||(x==='r'&&al==='right')
+    );
+  });
+}
+function fmtSz(d){
+  if(!activeEl) return;
+  const curr=parseFloat(window.getComputedStyle(activeEl).fontSize)||14;
+  activeEl.style.fontSize=Math.max(8,curr+d)+'px';
+  syncFmt();
+}
+function fmtAlign(a){
+  if(!activeEl) return;
+  activeEl.style.textAlign=a;
+  syncFmt();
+}
+function fmtCmd(c){
+  if(!activeEl) return;
+  activeEl.focus();
+  document.execCommand(c);
+}
+function fmtColor(col){
+  if(!activeEl) return;
+  activeEl.focus();
+  document.execCommand('foreColor',false,col);
+}
+function undoAction(){
+  const el=activeEl||(document.activeElement&&document.activeElement.isContentEditable?document.activeElement:null);
+  if(el){el.focus();}
+  document.execCommand('undo');
+}
+function redoAction(){
+  const el=activeEl||(document.activeElement&&document.activeElement.isContentEditable?document.activeElement:null);
+  if(el){el.focus();}
+  document.execCommand('redo');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 섹션 패널
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function buildSP(){
+  const hidden=JSON.parse(localStorage.getItem(SK_SECS)||'[]');
+  const ul=document.getElementById('sp-list');
+  ul.innerHTML='';
+  SECS.forEach(s=>{
+    const isOn=!hidden.includes(s.id);
+    ul.innerHTML+=`
+      <div class="sp-row">
+        <span class="sp-nm">${s.nm}</span>
+        <button class="sptog ${isOn?'on':''}" id="tog-${s.id}" onclick="toggleSec('${s.id}',this)"></button>
+      </div>`;
+    const el=document.getElementById(s.id);
+    if(el) el.style.display=isOn?'':'none';
+  });
+}
+function toggleSec(id,btn){
+  btn.classList.toggle('on');
+  const el=document.getElementById(id);
+  if(el) el.style.display=btn.classList.contains('on')?'':'none';
+  saveSecs();
+}
+function hideSection(id){
+  const el=document.getElementById(id);
+  if(el) el.style.display='none';
+  const btn=document.getElementById('tog-'+id);
+  if(btn) btn.classList.remove('on');
+  saveSecs();
+  toast('섹션이 숨겨졌습니다. 섹션 관리에서 다시 표시할 수 있습니다.');
+}
+function saveSecs(){
+  const hidden=[];
+  SECS.forEach(s=>{
+    const btn=document.getElementById('tog-'+s.id);
+    if(btn&&!btn.classList.contains('on')) hidden.push(s.id);
+  });
+  localStorage.setItem(SK_SECS,JSON.stringify(hidden));
+}
+function openSP(){
+  document.getElementById('spanel').classList.add('open');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closeSP(){
+  document.getElementById('spanel').classList.remove('open');
+  document.getElementById('backdrop').classList.remove('open');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 날짜/시간 적용
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function applyDt(){
+  const dv=document.getElementById('dt-date').value;
+  const tv=document.getElementById('dt-time').value;
+  if(!dv) return;
+  const d=new Date(dv+'T'+tv);
+  const DAYS=['일','월','화','수','목','금','토'];
+  const ampm=d.getHours()<12?'오전':'오후';
+  const h=d.getHours()%12||12;
+  const mn=d.getMinutes();
+  const timeStr=mn?`${ampm} ${h}시 ${mn}분`:`${ampm} ${h}시`;
+  const dateStr=`${d.getFullYear()}. ${String(d.getMonth()+1).padStart(2,'0')}. ${String(d.getDate()).padStart(2,'0')}`;
+  const dayStr=`${DAYS[d.getDay()]}요일 ${timeStr}`;
+  document.getElementById('w-date').textContent=dateStr;
+  document.getElementById('w-day').textContent=dayStr;
+  document.getElementById('c-date').textContent=dateStr+'. '+dayStr;
+  // 저장
+  localStorage.setItem('wc4_dt', dv+'T'+tv);
+  toast('날짜가 적용되었습니다 ✓');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 지도
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function applyAddr(){
+  const nm=document.getElementById('vi-name').value.trim();
+  const raw=document.getElementById('vi-addr').value.trim();
+  if(nm){document.getElementById('v-name').textContent=nm;}
+  if(!raw){toast('예식장 주소를 입력해주세요');return;}
+
+  // (선택) 지도 '퍼가기' iframe 코드를 직접 가진 경우엔 그대로 삽입 — 구글/카카오 등 어떤 코드든 허용
+  const mFrame=raw.match(/<iframe[^>]*\bsrc=["']([^"']+)["']/i);
+  if(mFrame){
+    let src=mFrame[1]; if(src.indexOf('//')===0) src='https:'+src;
+    document.getElementById('vi-addr').value=raw;
+    document.getElementById('v-addr').textContent=nm||'예식장';
+    loadMapFrame(src);
+    localStorage.setItem(SK_MAP,JSON.stringify({nm,addr:src,isFrame:true}));
+    toast('지도가 표시되었습니다 🗺');
+    return;
+  }
+
+  // 일반 주소 입력 → 주소 저장 후 지도영역 갱신
+  document.getElementById('v-addr').textContent=raw;
+  localStorage.setItem(SK_MAP,JSON.stringify({nm,addr:raw,isFrame:false}));
+  showVenueMap(raw);
+  toast('저장되었습니다 ✓');
+}
+
+// 주소 기반 지도영역 표시
+function showVenueMap(addr){
+  const frame=document.getElementById('map-frame');
+  const noaddr=document.getElementById('map-noaddr');
+  const wrap=document.getElementById('map-wrap');
+  const enc=encodeURIComponent(addr);
+  if(USE_GOOGLE_MAP){
+    // 지도 그림을 직접 보여주는 유일한 무료 방법(구글). 네이버는 개발자키 없이는 삽입 불가.
+    if(wrap){ wrap.style.height='220px'; wrap.style.background='#f0ebe3'; wrap.style.border='1px solid var(--b)'; }
+    frame.src=`https://maps.google.com/maps?q=${enc}&output=embed&hl=ko&z=16`;
+    frame.style.display='block';
+    noaddr.style.display='none';
+  } else {
+    // 기본: 주소 카드 + 네이버지도 바로가기 버튼 (앱/웹에서 위치·길찾기 확인)
+    if(wrap){ wrap.style.height='auto'; wrap.style.background='transparent'; wrap.style.border='none'; }
+    frame.style.display='none'; frame.src='';
+    noaddr.style.position='static';
+    noaddr.style.display='block';
+    noaddr.style.pointerEvents='auto';
+    noaddr.style.padding='18px';
+    noaddr.innerHTML='<div style="font-size:14px;color:var(--t);margin-bottom:12px">📍 '+esc(addr)+'</div>'+
+      '<a href="https://map.naver.com/p/search/'+enc+'" target="_blank" rel="noopener" '+
+      'style="display:inline-block;padding:10px 20px;background:#03C75A;color:#fff;'+
+      'border-radius:8px;text-decoration:none;font-size:13px;font-family:inherit">네이버지도에서 위치 보기 →</a>';
+  }
+}
+function loadMapFrame(src){
+  const frame=document.getElementById('map-frame');
+  const noaddr=document.getElementById('map-noaddr');
+  frame.src=src;
+  frame.style.display='block';
+  noaddr.style.display='none';
+}
+function openMap(type){
+  const addr=document.getElementById('v-addr').textContent.trim();
+  if(!addr||addr==='주소를 입력해주세요'){toast('주소를 먼저 입력해주세요');return;}
+  const enc=encodeURIComponent(addr);
+  const nm=encodeURIComponent(document.getElementById('v-name').textContent.trim()||addr);
+  if(type==='naver') window.open(`https://map.naver.com/p/search/${enc}`,'_blank');
+  else if(type==='kakao') window.open(`https://map.kakao.com/?q=${enc}`,'_blank');
+  else if(type==='tmap'){
+    const ua=navigator.userAgent;
+    if(/Android/i.test(ua)){
+      // Android: intent URL로 앱 직접 실행
+      location.href=`intent://search?name=${enc}#Intent;scheme=tmap;package=com.skt.tmap.ku;end`;
+    } else if(/iPhone|iPad|iPod/i.test(ua)){
+      // iOS: 앱 URL 스킴, 미설치 시 App Store
+      location.href=`tmap://search?name=${enc}`;
+      setTimeout(()=>window.open('https://apps.apple.com/kr/app/tmap/id431589174','_blank'),1500);
+    } else {
+      // 데스크톱: 티맵은 모바일 전용, 카카오맵으로 대체
+      toast('티맵은 모바일 전용 앱입니다. 카카오맵으로 연결합니다 🗺');
+      setTimeout(()=>window.open(`https://map.kakao.com/?q=${enc}`,'_blank'),1200);
+    }
+  }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// YouTube IFrame API
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let ytPlayer=null, ytPlayerReady=false, pendingPlay=false, ytApiReady=false;
+
+// YouTube API 로드 완료 콜백 (전역 함수명 고정 — 유튜브가 이 함수를 자동 호출함)
+function onYouTubeIframeAPIReady(){
+  ytApiReady=true;
+  if(ytId) buildYTPlayer();
+}
+
+// API가 준비될 때까지 기다렸다가 플레이어를 만든다 (로딩 순서가 엉켜도 안전)
+function ensureYTPlayer(){
+  if(!ytId) return;
+  if(typeof YT!=='undefined' && YT.Player){ ytApiReady=true; buildYTPlayer(); return; }
+  // 아직 API가 안 떴으면 0.2초마다 최대 5초까지 재시도
+  let tries=0;
+  const t=setInterval(()=>{
+    tries++;
+    if(typeof YT!=='undefined' && YT.Player){ ytApiReady=true; buildYTPlayer(); clearInterval(t); }
+    else if(tries>25){ clearInterval(t); }
+  },200);
+}
+
+function buildYTPlayer(){
+  if(!ytId) return;
+  if(typeof YT==='undefined'||!YT.Player) return;
+  ytPlayerReady=false;
+  // 컨테이너 초기화
+  const c=document.getElementById('yt-container');
+  c.innerHTML='<div id="yt-player"></div>';
+  if(ytPlayer){try{ytPlayer.destroy();}catch(e){}}
+  ytPlayer=null;
+  ytPlayer=new YT.Player('yt-player',{
+    height:'1', width:'1',
+    videoId:ytId,
+    // playsinline:1 → 아이폰(iOS)에서 전체화면으로 안 튀고 배경음으로 재생되게 하는 핵심 옵션
+    playerVars:{autoplay:0,loop:1,playlist:ytId,controls:0,disablekb:1,fs:0,rel:0,playsinline:1},
+    events:{
+      onReady:function(e){
+        ytPlayerReady=true;
+        if(pendingPlay){
+          try{e.target.playVideo();}catch(err){}
+          pendingPlay=false;
+        }
+      },
+      onStateChange:function(e){
+        // 재생 종료 시 반복
+        if(e.data===0) try{ytPlayer.playVideo();}catch(err){}
+      }
+    }
+  });
+}
+
+function musicClick(){
+  if(em && !MUSIC_FILE){
+    // 편집모드 + 유튜브 모드일 때만 링크 설정창 표시
+    document.getElementById('mpop-inp').value=ytId?`https://youtu.be/${ytId}`:'';
+    document.getElementById('mpop').classList.add('open');
+    document.getElementById('backdrop').classList.add('open');
+  } else {
+    if(!hasBGM()){toast(MUSIC_FILE?'음악 파일을 찾을 수 없습니다':'편집 모드에서 🎵 버튼을 눌러 음악을 설정하세요');return;}
+    toggleMusic();
+  }
+}
+function setMusic(){
+  const url=document.getElementById('mpop-inp').value.trim();
+  const id=extractYtId(url);
+  if(!id){toast('올바른 유튜브 링크를 입력해주세요');return;}
+  ytId=id;
+  localStorage.setItem(SK_MUSIC,id);
+  document.getElementById('mbtn').style.opacity='1';
+  ytPlayerReady=false;
+  ensureYTPlayer();
+  closeMpop();
+  toast('음악이 설정되었습니다 ✓ 🎵 버튼을 누르면 재생됩니다');
+}
+function removeMusic(){
+  ytId=null; musicOn=false; pendingPlay=false;
+  localStorage.removeItem(SK_MUSIC);
+  if(ytPlayer){try{ytPlayer.destroy();}catch(e){} ytPlayer=null; ytPlayerReady=false;}
+  document.getElementById('yt-container').innerHTML='<div id="yt-player"></div>';
+  const btn=document.getElementById('mbtn');
+  btn.classList.remove('playing'); btn.textContent='🎵'; btn.style.opacity='0.5';
+  document.getElementById('ent-mnote').textContent='';
+  closeMpop();
+  toast('음악이 삭제되었습니다');
+}
+function closeMpop(){
+  document.getElementById('mpop').classList.remove('open');
+  document.getElementById('backdrop').classList.remove('open');
+}
+function toggleMusic(){
+  if(!hasBGM()) return;
+  musicOn=!musicOn;
+  const btn=document.getElementById('mbtn');
+  if(musicOn){
+    playBGM();
+    btn.classList.add('playing'); btn.textContent='⏸';
+    toast('음악 재생 중 🎵');
+  } else {
+    pauseBGM();
+    btn.classList.remove('playing'); btn.textContent='🎵';
+  }
+}
+function extractYtId(url){
+  if(!url) return null;
+  url=url.trim();
+  const ps=[
+    /youtu\.be\/([A-Za-z0-9_-]{11})/,
+    /youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})/,
+    /youtube\.com\/embed\/([A-Za-z0-9_-]{11})/,
+    /youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/,
+    /youtube\.com\/live\/([A-Za-z0-9_-]{11})/
+  ];
+  for(const p of ps){const m=url.match(p);if(m)return m[1];}
+  // 링크 없이 동영상 ID(11자리)만 붙여넣은 경우
+  if(/^[A-Za-z0-9_-]{11}$/.test(url)) return url;
+  return null;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 항목 추가 함수들
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function addSched(){
+  const li=document.createElement('li');li.className='sched-li';
+  const n=document.querySelectorAll('#sched-ul .sched-li').length+1;
+  li.innerHTML=`<span class="snum">${n}</span><div><div class="stm" contenteditable="${em?'true':'false'}">시간 입력</div><div class="sdesc" contenteditable="${em?'true':'false'}">내용 입력</div></div><button class="idel" style="${em?'display:block':''}" onclick="this.closest('li').remove()">✕</button>`;
+  document.getElementById('sched-ul').appendChild(li);
+}
+let tlCnt=5;
+function addTl(){
+  const id='tl'+tlCnt++;
+  const d=document.createElement('div');d.className='tl-item';
+  d.innerHTML=`<div class="tl-inner"><div class="tlp-wrap"><img id="img-${id}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='148'%3E%3Crect fill='%23ddc8b8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23b89080' font-size='11'%3E사진%3C/text%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px;display:block" onclick="pick('${id}')">📷</button></div><div class="tl-dot-col"><div class="tl-dot"></div></div><div class="tl-content"><div class="tldt" contenteditable="true">날짜</div><div class="tltt" contenteditable="true">제목</div><div class="tldesc" contenteditable="true">내용을 입력해주세요.</div></div></div><button class="idel" style="display:block" onclick="this.closest('.tl-item').remove()">✕</button>`;
+  document.getElementById('tl-wrap').appendChild(d);
+}
+let galCnt=10;
+function addGal(){
+  const id='g'+galCnt++;
+  const d=document.createElement('div');d.className='gal-cell';
+  d.innerHTML=`<img id="img-${id}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect fill='%23ddc8b8'/%3E%3C/svg%3E" alt=""><button class="upbtn" style="font-size:11px;padding:6px;display:block" onclick="pick('${id}')">📷</button><button class="idel" style="display:block" onclick="this.closest('.gal-cell').remove()">✕</button>`;
+  document.getElementById('gal-grid').appendChild(d);
+}
+function addAcct(cid){
+  const d=document.createElement('div');d.className='acct-item';
+  d.innerHTML=`<div><div class="acct-n" contenteditable="${em?'true':'false'}">이름</div><div class="acct-k" contenteditable="${em?'true':'false'}">은행명 000-0000-0000</div></div><button class="copy-btn" onclick="copyAcct(this)">복사</button><button class="idel" style="${em?'display:block':''}" onclick="this.closest('.acct-item').remove()">✕</button>`;
+  document.getElementById(cid).appendChild(d);
+}
+function addPinfo(cid){
+  const d=document.createElement('div');d.className='pinfo-line';
+  d.innerHTML=`<span contenteditable="true">항목 입력</span><button class="pline-del" style="display:inline-block" onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById(cid).appendChild(d);
+}
+function addIv(){
+  const d=document.createElement('div');d.className='iv-block';
+  d.innerHTML=`<div class="iv-q" contenteditable="true">Q. 질문을 입력하세요<button class="idel" style="position:relative;top:0;right:0;display:block;margin-left:8px" onclick="this.closest('.iv-block').remove()">✕</button></div><div class="iv-anss"><div class="iv-person"><div class="iv-icon">🤵🏻</div><div><div class="iv-role">신랑</div><div class="iv-txt" contenteditable="true">답변을 입력하세요.</div></div></div></div>`;
+  document.getElementById('iv-wrap').appendChild(d);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 커스텀 섹션 추가
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function addCustomSec(type){
+  const sec=document.createElement('section');
+  sec.className='std-sec';
+  sec.style.cssText='position:relative;overflow:hidden';
+  const ce=em?'true':'false';
+  const imgId='ci'+Date.now();
+  const templates={
+    text:`<button class="secdel" onclick="this.closest('section').remove()">✕ 섹션 삭제</button>
+      <span class="sec-label" contenteditable="${ce}">Section</span>
+      <span class="sec-title" contenteditable="${ce}">제목을 입력하세요</span>
+      <div class="divider"></div>
+      <div style="font-size:14px;line-height:2.2;color:var(--tl);text-align:center;white-space:pre-wrap" contenteditable="${ce}">내용을 입력해주세요.</div>`,
+    photo:`<button class="secdel" onclick="this.closest('section').remove()">✕ 섹션 삭제</button>
+      <span class="sec-label" contenteditable="${ce}">Photo</span>
+      <div class="divider" style="margin-bottom:20px"></div>
+      <div style="position:relative;width:100%;height:280px;border-radius:12px;overflow:hidden;background:var(--b)">
+        <img id="img-${imgId}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='280'%3E%3Crect fill='%23ddc8b8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23b89080' font-size='13'%3E사진%3C/text%3E%3C/svg%3E" style="width:100%;height:100%;object-fit:cover;display:block" alt="">
+        <button class="upbtn" onclick="pick('${imgId}')">📷 사진 변경</button>
+      </div>
+      <div style="text-align:center;margin-top:16px;font-size:14px;color:var(--tl)" contenteditable="${ce}">사진 설명을 입력해주세요.</div>`,
+    dresscode:`<button class="secdel" onclick="this.closest('section').remove()">✕ 섹션 삭제</button>
+      <span class="sec-label" contenteditable="${ce}">Dress Code</span>
+      <span class="sec-title" contenteditable="${ce}">드레스코드</span>
+      <div class="divider"></div>
+      <div style="display:flex;gap:16px;justify-content:center">
+        <div style="text-align:center;flex:1"><div style="font-size:44px;margin-bottom:10px">🤵</div>
+          <div contenteditable="${ce}" style="font-size:13px;color:var(--tl);line-height:1.9">신랑 드레스코드<br>내용 입력</div></div>
+        <div style="text-align:center;flex:1"><div style="font-size:44px;margin-bottom:10px">👗</div>
+          <div contenteditable="${ce}" style="font-size:13px;color:var(--tl);line-height:1.9">신부 드레스코드<br>내용 입력</div></div>
+      </div>`,
+    thanks:`<button class="secdel" onclick="this.closest('section').remove()">✕ 섹션 삭제</button>
+      <span class="sec-label" contenteditable="${ce}">Thank You</span>
+      <span class="sec-title" contenteditable="${ce}">감사 인사</span>
+      <div class="divider"></div>
+      <div style="font-size:14px;line-height:2.3;color:var(--tl);text-align:center;white-space:pre-wrap" contenteditable="${ce}">감사 인사를 입력해주세요.</div>`
+  };
+  sec.innerHTML=templates[type]||templates.text;
+  const ending=document.getElementById('s-ending');
+  ending.parentNode.insertBefore(sec,ending);
+  sec.scrollIntoView({behavior:'smooth',block:'center'});
+  toast('새 섹션이 추가되었습니다 ✓');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 계좌 복사
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function copyAcct(btn){
+  const k=btn.closest('.acct-item').querySelector('.acct-k').textContent;
+  const txt=k.replace(/[^0-9\-]/g,'')||k;
+  if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast('계좌번호가 복사되었습니다 ✓'));}
+  else{const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);toast('계좌번호가 복사되었습니다 ✓');}
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 방명록
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function getGbs(){return JSON.parse(localStorage.getItem('wc4gb')||'[]');}
+function renderGb(){
+  const list=getGbs().slice(-30).reverse();
+  document.getElementById('gb-list').innerHTML=list.map(g=>`<div class="gb-item"><div class="gb-from">from. ${esc(g.from)}</div><div class="gb-msg">${esc(g.msg)}</div><div class="gb-date">${g.date}</div></div>`).join('');
+}
+function submitGb(){
+  const from=document.getElementById('gb-from').value.trim();
+  const msg=document.getElementById('gb-msg').value.trim();
+  if(!from||!msg){toast('이름과 메시지를 입력해주세요');return;}
+  const now=new Date();
+  const list=getGbs();
+  list.push({from,msg,date:`${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())}`});
+  localStorage.setItem('wc4gb',JSON.stringify(list));
+  document.getElementById('gb-from').value='';
+  document.getElementById('gb-msg').value='';
+  renderGb();
+  toast('방명록이 등록되었습니다 💌');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// RSVP
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function selR(v){
+  document.getElementById('rr-y').classList.toggle('on',v==='yes');
+  document.getElementById('rr-n').classList.toggle('on',v==='no');
+}
+function submitRsvp(){
+  const name=document.getElementById('rv-name').value.trim();
+  if(!name){toast('이름을 입력해주세요');return;}
+  const yes=document.getElementById('rr-y').classList.contains('on');
+  const cnt=document.getElementById('rv-cnt').value||'1';
+  const list=JSON.parse(localStorage.getItem('wc4rsvp')||'[]');
+  list.push({name,attending:yes,count:cnt,date:new Date().toLocaleDateString('ko-KR')});
+  localStorage.setItem('wc4rsvp',JSON.stringify(list));
+  toast(yes?`${name}님의 참석이 전달되었습니다 🎉`:`${name}님의 불참이 전달되었습니다`);
+  document.getElementById('rv-name').value='';
+  document.getElementById('rv-phone').value='';
+  document.getElementById('rv-cnt').value='';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// D-Day 카운트다운
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function runClock(){
+  function tick(){
+    const saved=localStorage.getItem('wc4_dt');
+    let target;
+    if(saved){target=new Date(saved);}
+    else{
+      const ds=document.getElementById('w-date').textContent.replace(/\./g,'-').replace(/\s/g,'').replace(/-$/,'');
+      target=new Date(ds+'T11:00:00');
+    }
+    if(isNaN(target)) return;
+    const diff=target-new Date();
+    if(diff<=0){['cd-d','cd-h','cd-m','cd-s'].forEach(id=>document.getElementById(id).textContent='0');return;}
+    document.getElementById('cd-d').textContent=Math.floor(diff/86400000);
+    document.getElementById('cd-h').textContent=p2(Math.floor(diff%86400000/3600000));
+    document.getElementById('cd-m').textContent=p2(Math.floor(diff%3600000/60000));
+    document.getElementById('cd-s').textContent=p2(Math.floor(diff%60000/1000));
+  }
+  tick();setInterval(tick,1000);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 저장 / 불러오기
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function saveAll(){
+  const d={};
+  document.querySelectorAll('[contenteditable]').forEach(el=>{if(el.id)d[el.id]=el.innerHTML;});
+  // 동적 HTML 구조 저장
+  ['tl-wrap','gal-grid','g-accts','b-accts','sched-ul','iv-wrap','g-info','b-info'].forEach(id=>{
+    const el=document.getElementById(id);if(el)d['_'+id]=el.innerHTML;
+  });
+  localStorage.setItem(SK,JSON.stringify(d));
+  toast('저장되었습니다 ✓');
+}
+function loadAll(){
+  // 텍스트
+  try{
+    const raw=localStorage.getItem(SK);
+    if(raw){
+      const d=JSON.parse(raw);
+      Object.keys(d).forEach(k=>{
+        if(k.startsWith('_')){
+          const el=document.getElementById(k.slice(1));
+          if(el)el.innerHTML=d[k];
+          return;
+        }
+        const el=document.getElementById(k);
+        if(el)el.innerHTML=d[k];
+      });
+    }
+  }catch(e){}
+  // 이미지
+  try{
+    const ir=localStorage.getItem(SK_IMG);
+    if(ir){Object.entries(JSON.parse(ir)).forEach(([k,v])=>{const el=document.getElementById('img-'+k);if(el)el.src=v;});}
+  }catch(e){}
+  // 지도
+  try{
+    const mr=localStorage.getItem(SK_MAP);
+    if(mr){
+      const {nm,addr,isFrame}=JSON.parse(mr);
+      if(nm){document.getElementById('vi-name').value=nm;document.getElementById('v-name').textContent=nm;}
+      if(addr){
+        if(isFrame){
+          document.getElementById('vi-addr').value=addr;
+          loadMapFrame(addr);
+        } else {
+          document.getElementById('vi-addr').value=addr;
+          document.getElementById('v-addr').textContent=addr;
+          showVenueMap(addr);
+        }
+      }
+    }
+  }catch(e){}
+  // 섹션 가시성
+  try{
+    const sr=localStorage.getItem(SK_SECS);
+    if(sr){JSON.parse(sr).forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});}
+  }catch(e){}
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 완성본 내보내기
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function exportHTML(){
+  // 1) 편집모드를 확실히 끈다 (공유본에 편집 흔적/수정가능 상태가 남지 않도록)
+  em=false;
+  document.body.classList.remove('em');
+  document.body.classList.remove('entering');
+  document.querySelectorAll('[contenteditable]').forEach(el=>el.setAttribute('contenteditable','false'));
+  saveAll();
+
+  // 2) 입장화면을 '처음 상태'로 되돌린다 (하객이 청첩장 보기를 눌러야 음악이 시작됨)
+  const ent=document.getElementById('entrance');
+  const prevD=ent.style.display, prevO=ent.style.opacity;
+  ent.style.display=''; ent.style.opacity='';
+  // 편집 전용 버튼들도 숨김 처리
+  ['btn-sec','btn-save','btn-export'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
+
+  const data={};
+  [SK,SK_IMG,SK_MUSIC,SK_SECS,SK_MAP,'wc4_dt','wc4gb','wc4rsvp'].forEach(k=>{const v=localStorage.getItem(k);if(v)data[k]=v;});
+  const dataScript=`<script>(function(){var d=${JSON.stringify(data)};Object.keys(d).forEach(function(k){localStorage.setItem(k,d[k]);});window.__WC_SHARE__=true;})();<\/script>`;
+  const hideStyle=`<style>#toolbar,#edit-banner,#fmt{display:none!important}[contenteditable]{outline:none!important;cursor:default!important}</style>`;
+  // 3) DOCTYPE를 반드시 붙인다 (없으면 Quirks Mode로 레이아웃/스크롤이 깨짐)
+  const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML.replace('</head>',dataScript+hideStyle+'</head>');
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='청첩장_공유용.html';a.click();
+
+  // 4) 편집 화면 원상복구
+  ent.style.display=prevD; ent.style.opacity=prevO;
+  toast('공유용 파일이 저장되었습니다 📥 (편집 불가 · 웹에 올리면 음악도 재생됩니다)');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 유틸
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),2800);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function p2(n){return String(n).padStart(2,'0');}
+</script>
+</body>
+</html>
